@@ -264,7 +264,7 @@ var groupMembers = []; // [{userId, displayName, pictureUrl}] グループ内メ
 var pendingMentions = {}; // itemId -> [{userId, displayName}] 送信前のコメントに含まれる@メンション
 var mentionState = null; // { itemId, input, atIndex } ドロップダウン表示中のみセット
 
-// ---- コメントへのディープリンク(LINE通知の「アイテムに飛べるURL」用) ----
+// ---- コメントへのディープリンク(Discord通知の「アイテムに飛べるURL」用) ----
 // https://liff.line.me/{LIFF_ID}?itemId=xxx で開かれた場合、そのアイテムのコメント欄を開いてスクロールする。
 var deepLinkItemId = (function () {
   try {
@@ -342,7 +342,7 @@ function setViewItems(view, items) {
   }
 }
 
-// LINEのメンション通知から開かれた場合、対象アイテムのコメント欄を開いてスクロールする。
+// Discordのメンション通知から開かれた場合、対象アイテムのコメント欄を開いてスクロールする。
 // アクティブ一覧に見当たらなければ、一度だけ削除済み一覧を試す(アーカイブ済みアイテムへのコメントの場合)。
 function tryHandleDeepLink() {
   if (!deepLinkItemId) return;
@@ -415,7 +415,7 @@ function fmtDateTime(iso) {
 // which must NOT be treated as "submit" — otherwise a half-typed comment gets sent the moment
 // the user presses Enter to finalize kanji conversion. keyCode 229 is the standard marker for
 // "this keydown belongs to an IME composition", kept as a fallback since isComposing support/
-// timing varies across browsers and LINE's in-app WebView.
+// timing varies across browsers and in-app WebViews.
 function isComposingEvent(e) {
   return !!(e.isComposing || e.keyCode === 229);
 }
@@ -435,7 +435,7 @@ function rawApiCall(body) {
       try {
         json = JSON.parse(text);
       } catch (e) {
-        // Occasionally the LINE in-app browser / Google's redirect layer returns an HTML
+        // Occasionally an in-app browser / Google's redirect layer returns an HTML
         // page instead of the JSON our server actually sent. This is a transient glitch,
         // not a real failure of the request — the server side may well have succeeded.
         var parseErr = new Error('サーバーの応答を読み取れませんでした');
@@ -989,14 +989,14 @@ function cssEscape(s) {
 
 // ---- @メンション機能 ----
 // コメント入力欄で「@」に続けて入力すると、グループ内メンバーの候補を出す。
-// 選択すると「@表示名 」がその場に挿入され、送信時にLINEグループへメンション付きで通知される。
+// 選択すると「@表示名 」がその場に挿入され、送信時にDiscordへメンション付きで通知される。
 function loadGroupMembers() {
   // メンション候補はスタッフマスタから取得するため、個人チャット(groupIdなし)でも取得する
   // 一覧の読み込みと同時に送らないよう、共通の順番待ち(enqueue)に並べる
   enqueue(function () {
     return callApi({ action: 'shopping_list_group_members' })
       .then(function (json) {
-        // メンション候補はニックネームで表示・挿入する（ニックネームが無い人はLINE表示名）
+        // メンション候補はニックネームで表示・挿入する（ニックネームが無い人は表示名）
         groupMembers = (json.members || []).map(function (m) {
           return { userId: m.userId, displayName: m.nickname || m.displayName, pictureUrl: m.pictureUrl || '' };
         });
