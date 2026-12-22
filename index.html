@@ -156,6 +156,7 @@
   .comments { margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0ebe0; }
   .comment-line { font-size: 12.5px; color: #4a4239; margin-bottom: 4px; line-height: 1.4; display: flex; align-items: flex-start; gap: 6px; }
   .comment-line .comment-body { flex: 1; min-width: 0; }
+  .comment-line a { color: #1a5fb4; text-decoration: underline; word-break: break-all; }
   .comment-line .author { font-weight: bold; color: #2a2420; }
   .comment-mini-actions { flex-shrink: 0; white-space: nowrap; }
   .comment-mini-btn {
@@ -399,6 +400,14 @@ function showError(msg) {
 function esc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// 文字をHTMLとして安全にしたうえで、http(s)のURLだけをタップできるリンクにする。
+// 先にesc()で < > & " を無害化し、その後にURL部分だけ<a>で包む（入力文字がHTMLとして動くことはない）。
+function linkify(s) {
+  return esc(s).replace(/https?:\/\/[^\s<>"'　、。，）」』]+/g, function (url) {
+    return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>';
+  });
 }
 
 function fmtDateTime(iso) {
@@ -665,7 +674,7 @@ function renderList(items) {
       } else {
         var lineStyle = c.deleting ? ' style="opacity:0.5;text-decoration:line-through;"' : '';
         commentsHtml += '<div class="comment-line"' + lineStyle + '>' +
-          '<div class="comment-body"><span class="author">' + esc(c.author) + '</span>：' + esc(c.text) +
+          '<div class="comment-body"><span class="author">' + esc(c.author) + '</span>：' + linkify(c.text) +
           '　<span style="color:#a39a8d;">(' + fmtDateTime(c.createdAt) + ')</span>' +
           (c.pending ? '　<span style="color:#a39a8d;">送信中…</span>' : '') +
           '</div>' +
